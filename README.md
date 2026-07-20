@@ -26,6 +26,16 @@ A real-time YouTube video and live stream sentiment analysis dashboard built usi
 
   * `youtube-video-comments`
   * `youtube-live-comments`
+* 📄 Offline CSV import for `text`, `comment`, `message`, and other common text columns
+
+### Xquik CSV Imports
+
+Export X data with [Xquik](https://xquik.com), then upload the CSV in the
+dashboard. The importer recognizes Xquik's `text` field, removes blank rows,
+and analyzes the remaining text without a YouTube API request.
+
+Xquik is an independent third-party service. Not affiliated with X Corp.
+"Twitter" and "X" are trademarks of X Corp.
 
 ---
 
@@ -75,14 +85,15 @@ azure-core
 python-dotenv
 wordcloud
 matplotlib
+pandas
 ```
 
 ---
 
 ## 🧠 How It Works
 
-1. User inputs a YouTube video or live stream URL.
-2. The app determines if it's a video or live stream and fetches comments accordingly.
+1. User inputs a YouTube video or live stream URL, or uploads a comment CSV.
+2. The app validates supported YouTube URL formats or reads the CSV text column.
 3. Each comment is:
 
    * Analyzed for sentiment using selected method
@@ -172,4 +183,3 @@ This project is licensed under the **MIT License**.
 🔗 [github.com/Gautampande](https://github.com/Gautampande)
 
 ---
-

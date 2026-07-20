@@ -9,13 +9,14 @@ from azure.ai.textanalytics import TextAnalyticsClient
 from azure.core.credentials import AzureKeyCredential
 import threading
 import time
-import re
 import matplotlib.pyplot as plt
 from collections import defaultdict
 from wordcloud import WordCloud
 from kafka.errors import KafkaError
 from googleapiclient.errors import HttpError
 from dotenv import load_dotenv
+from comment_import import load_comments_from_csv
+from video_url import extract_video_id
 
 # Load environment variables
 load_dotenv()
@@ -229,19 +230,38 @@ def analyze_comment(comment, analysis_method):
 
     return sentiment_score, sentiment_category
 
-def extract_video_id(url):
-    match = re.search(r'v=([a-zA-Z0-9_-]+)', url)
-    return match.group(1) if match else None
-
 def start_streamlit_dashboard():
+    global comments_processed, all_comments_text
+
     st.title("YouTube Video/Live Stream Sentiment Analysis with Aiven Kafka")
 
     video_url = st.text_input("Enter YouTube Video/Live Stream URL:", "")
     analysis_method = st.selectbox("Choose Sentiment Analysis Method", ["TextBlob", "BERT", "Azure"])
+    uploaded_comments = st.file_uploader("Upload comment CSV", type="csv")
 
     chart_container = st.empty()
     cloud_container = st.empty()
     count_container = st.empty()
+
+    if uploaded_comments:
+        try:
+            imported_comments = load_comments_from_csv(uploaded_comments)
+        except ValueError as error:
+            st.error(str(error))
+            return
+
+        sentiment_counts.clear()
+        all_comments_text = imported_comments
+        comments_processed = len(imported_comments)
+        for comment in imported_comments:
+            _, sentiment_category = analyze_comment(comment, analysis_method)
+            save_sentiment_to_db(sentiment_category or "Neutral")
+
+        st.caption("CSV imports detect Xquik export fields such as text plus common comment columns.")
+        count_container.write(f"Comments Processed: {comments_processed}")
+        generate_pie_chart(sentiment_counts, chart_container)
+        generate_word_cloud(all_comments_text, cloud_container)
+        return
 
     if video_url:
         video_id = extract_video_id(video_url)
